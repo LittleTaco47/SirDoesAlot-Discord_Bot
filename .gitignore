@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+pnpm-lock.yaml
+
+# builds
+dist/
+.cache/
+
+# env & local db
+.env
+*.env
+prisma/dev.db
+prisma/dev.db-journal
+
+# logs
+logs/
+*.log
+
+# misc
+.DS_Store
