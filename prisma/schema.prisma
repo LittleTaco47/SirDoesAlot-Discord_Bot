@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String   @id @default(cuid())
+  discordId  String   @unique
+  createdAt  DateTime @default(now())
+  valorant   ValorantProfile?
+  flags      FlaggedMessage[]
+}
+
+model ValorantProfile {
+  id          String   @id @default(cuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String   @unique
+  gameName    String
+  tagLine     String
+  puuid       String?  @unique
+  lastRank    String?
+  lastTier    Int?
+  region      String?
+  updatedAt   DateTime @updatedAt
+}
+
+model GuildConfig {
+  id               String @id @default(cuid())
+  guildId          String @unique
+  adminChannelId   String
+  moderationAction String
+  moderationThresh String
+}
+
+model ReactionRoleMessage {
+  id           String   @id @default(cuid())
+  guildId      String
+  channelId    String
+  messageId    String   @unique
+  title        String
+  options      Json
+  createdAt    DateTime @default(now())
+}
+
+model FlaggedMessage {
+  id          String   @id @default(cuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  guildId     String
+  channelId   String
+  messageId   String   @unique
+  content     String
+  reason      String
+  severity    String
+  createdAt   DateTime @default(now())
+}
+
+model Suggestion {
+  id           String   @id @default(cuid())
+  guildId      String
+  authorId     String
+  content      String
+  createdAt    DateTime @default(now())
+
+  voteMessageId String?
+  yes           Int      @default(0)
+  no            Int      @default(0)
+  closesAt      DateTime
+  status        String   @default("open") // open|passed|failed|implemented
+  resultPosted  Boolean  @default(false)
+
+  votes         SuggestionVote[]
+}
+
+model SuggestionVote {
+  id           String     @id @default(cuid())
+  suggestion   Suggestion @relation(fields: [suggestionId], references: [id])
+  suggestionId String
+  voterId      String
+  vote         String   // yes|no
+  createdAt    DateTime @default(now())
+
+  @@unique([suggestionId, voterId])
+}
