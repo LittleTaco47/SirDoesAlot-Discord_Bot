@@ -8,81 +8,84 @@ datasource db {
 }
 
 model User {
-  id         String   @id @default(cuid())
-  discordId  String   @unique
-  createdAt  DateTime @default(now())
-  valorant   ValorantProfile?
-  flags      FlaggedMessage[]
+  id        String  @id @default(cuid())
+  discordId String  @unique
+  valorant  ValorantProfile?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  FlaggedMessage FlaggedMessage[]
 }
 
 model ValorantProfile {
-  id          String   @id @default(cuid())
-  user        User     @relation(fields: [userId], references: [id])
-  userId      String   @unique
-  gameName    String
-  tagLine     String
-  puuid       String?  @unique
-  lastRank    String?
-  lastTier    Int?
-  region      String?
-  updatedAt   DateTime @updatedAt
-}
+  id        String  @id @default(cuid())
+  userId    String  @unique
+  user      User    @relation(fields: [userId], references: [id])
 
-model GuildConfig {
-  id               String @id @default(cuid())
-  guildId          String @unique
-  adminChannelId   String
-  moderationAction String
-  moderationThresh String
-}
+  gameName  String
+  tagLine   String
+  region    String?   // "na", etc.
+  puuid     String?
+  lastTier  Int?
+  lastRank  String?
 
-model ReactionRoleMessage {
-  id           String   @id @default(cuid())
-  guildId      String
-  channelId    String
-  messageId    String   @unique
-  title        String
-  options      Json
-  createdAt    DateTime @default(now())
-}
-
-model FlaggedMessage {
-  id          String   @id @default(cuid())
-  user        User     @relation(fields: [userId], references: [id])
-  userId      String
-  guildId     String
-  channelId   String
-  messageId   String   @unique
-  content     String
-  reason      String
-  severity    String
-  createdAt   DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Suggestion {
-  id           String   @id @default(cuid())
-  guildId      String
-  authorId     String
-  content      String
-  createdAt    DateTime @default(now())
-
+  id         String   @id @default(cuid())
+  guildId    String
+  authorId   String
+  content    String
+  status     String   // open | passed | failed
+  closesAt   DateTime
   voteMessageId String?
-  yes           Int      @default(0)
-  no            Int      @default(0)
-  closesAt      DateTime
-  status        String   @default("open") // open|passed|failed|implemented
-  resultPosted  Boolean  @default(false)
+  yes        Int      @default(0)
+  no         Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  votes         SuggestionVote[]
+  votes      SuggestionVote[]
 }
 
 model SuggestionVote {
-  id           String     @id @default(cuid())
-  suggestion   Suggestion @relation(fields: [suggestionId], references: [id])
+  id           String @id @default(cuid())
   suggestionId String
   voterId      String
-  vote         String   // yes|no
+  vote         String  // yes | no
   createdAt    DateTime @default(now())
 
+  suggestion Suggestion @relation(fields: [suggestionId], references: [id])
+
   @@unique([suggestionId, voterId])
+}
+
+model FlaggedMessage {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+
+  guildId   String
+  channelId String
+  messageId String
+  content   String
+  reason    String
+  severity  String
+  createdAt DateTime @default(now())
+}
+
+model GuildConfig {
+  id                   String  @id @default(cuid())
+  guildId              String  @unique
+  adminChannelId       String
+  suggestionChannelId  String
+  logChannelId         String
+  moderationAction     String   @default("flag")   // flag|delete|none
+  moderationThresh     String   @default("medium") // low|medium|high
+  suggestCooldownMin   Int      @default(720)
+  suggestMajority      Float    @default(0.6)
+  bypassRoleIds        Json?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 }
